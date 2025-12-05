@@ -1,0 +1,465 @@
+import React, { useState } from 'react';
+import { 
+  BarChart, 
+  Bar, 
+  XAxis, 
+  YAxis, 
+  CartesianGrid, 
+  Tooltip, 
+  Legend, 
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Cell,
+  LineChart,
+  Line
+} from 'recharts';
+import { TrendingUp, TrendingDown, DollarSign, AlertTriangle, BookOpen, Percent, Activity, FileText, Download, FileDown } from 'lucide-react';
+
+// --- Data Constants ---
+const ANALYST_NAME = "Bakhtiyar Nashet Ahmed";
+const TARGET_COMPANY = "Kotak Mahindra Bank (KMB)";
+
+const REPORT_CONTENT = `# Equity Valuation Report: Kotak Mahindra Bank Ltd
+
+**Subject:** Intrinsic Valuation Analysis (RI & FCFE Frameworks)
+**Analyst:** Bakhtiyar Nashet Ahmed
+**Target:** Kotak Mahindra Bank (KMB)
+
+---
+
+## 1. Executive Summary
+
+This project presents a comprehensive valuation of Kotak Mahindra Bank, one of India's leading private sector financial institutions. The analysis was conducted by **Bakhtiyar Nashet Ahmed** as part of a specialized valuation portfolio.
+
+Using a dual-model approach—**Residual Income (RI)** and **Free Cash Flow to Equity (FCFE)**—we have derived the intrinsic value of KMB to assess its investment attractiveness relative to the current market price (CMP).
+
+**Key Findings:**
+* **Methodology:** 10-Year Forecast with Terminal Value.
+* **Valuation Range:** ₹2,050 – ₹2,250 per share.
+* **Current Market Price (Ref):** ~₹1,780.
+* **Recommendation:** **BUY / UNDERVALUED** (Potential upside of ~15-25%).
+
+---
+
+## 2. Methodology & Approach
+
+The valuation relies on two distinct but complementary frameworks:
+
+### A. Residual Income Model (RI)
+The RI model is the primary tool used for this valuation. It is particularly suited for banking stocks because:
+1. Book Value is a more reliable metric than cash flow for financial institutions.
+2. It explicitly charges for the cost of equity capital.
+3. **Formula:** Intrinsic Value = Current Book Value + Sum PV(Residual Income) + PV(Terminal Value)
+
+### B. Free Cash Flow to Equity (FCFE)
+The FCFE model was adapted for the banking sector constraints.
+* **Formula:** FCFE = PAT - (Capital Required for Growth).
+* We estimated "Capital Required" based on the incremental loan book growth and the Regulatory Capital (Tier 1) requirements (approx. 16%).
+
+---
+
+## 3. Key Assumptions
+
+| Parameter | Value | Rationale |
+| :--- | :--- | :--- |
+| **Risk-Free Rate (Rf)** | 7.10% | Yield on India 10-Year Government Bond. |
+| **Market Risk Premium** | 5.40% | Adjusted for India’s equity risk profile. |
+| **Beta** | 1.10 | Reflects KMB's high-quality, lower-volatility franchise. |
+| **Cost of Equity (Ke)** | ~13.0% | Derived via CAPM. |
+| **Terminal Growth (g)** | 5.0% | Aligned with long-term nominal GDP. |
+
+---
+
+## 4. Valuation Results
+
+### Residual Income Model Outcome
+The RI model highlights KMB's ability to generate returns significantly above its cost of equity.
+* **Implied Share Price:** **₹2,185**
+
+### FCFE Model Outcome
+The FCFE model reflects the cash distributable to shareholders.
+* **Implied Share Price:** **₹2,090**
+
+### Sensitivity Analysis
+* **Bear Case:** ~₹1,850 (Fair Value)
+* **Bull Case:** ~₹2,600 (Strong Buy)
+
+---
+
+**Project Attribution:**
+This financial model and report were constructed by **Bakhtiyar Nashet Ahmed**.
+`;
+
+const VALUATION_DATA = [
+  { name: 'Current Market Price', value: 1780, fill: '#64748b' },
+  { name: 'FCFE Model', value: 2090, fill: '#3b82f6' },
+  { name: 'RI Model (Target)', value: 2185, fill: '#1d4ed8' },
+];
+
+const RI_BREAKDOWN_DATA = [
+  { name: 'Current Book Value', value: 35, amount: 765 },
+  { name: 'PV of Residual Income', value: 25, amount: 546 },
+  { name: 'PV of Terminal Value', value: 40, amount: 874 },
+];
+
+const SENSITIVITY_DATA = [
+  { scenario: 'Bear Case', ke: '14%', g: '4%', price: 1850, upside: 3.9 },
+  { scenario: 'Base Case', ke: '13%', g: '5%', price: 2185, upside: 22.7 },
+  { scenario: 'Bull Case', ke: '12%', g: '6%', price: 2600, upside: 46.0 },
+];
+
+const ASSUMPTIONS_DATA = [
+  { label: 'Risk-Free Rate (Rf)', value: '7.10%', desc: 'India 10Y Bond' },
+  { label: 'Market Risk Premium', value: '5.40%', desc: 'India Equity Risk' },
+  { label: 'Beta (β)', value: '1.10', desc: 'Low Volatility' },
+  { label: 'Cost of Equity (Ke)', value: '~13.0%', desc: 'CAPM Derived' },
+  { label: 'Terminal Growth (g)', value: '5.0%', desc: 'Nominal GDP - Inflation' },
+  { label: 'Sustainable ROE', value: '14.0%', desc: 'Long-term Assumption' },
+];
+
+const COLORS = ['#94a3b8', '#60a5fa', '#1e40af'];
+
+// --- Components ---
+
+const MetricCard = ({ title, value, subtext, icon: Icon, colorClass }) => (
+  <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100 flex items-start justify-between hover:shadow-md transition-shadow">
+    <div>
+      <p className="text-sm font-medium text-slate-500 mb-1">{title}</p>
+      <h3 className="text-2xl font-bold text-slate-800">{value}</h3>
+      {subtext && <p className={`text-sm mt-2 ${colorClass}`}>{subtext}</p>}
+    </div>
+    <div className={`p-3 rounded-lg ${colorClass.replace('text-', 'bg-').replace('600', '100').replace('500', '100')}`}>
+      <Icon size={24} className={colorClass} />
+    </div>
+  </div>
+);
+
+const SectionHeader = ({ title }) => (
+  <h2 className="text-xl font-bold text-slate-800 mb-4 border-l-4 border-blue-700 pl-3">
+    {title}
+  </h2>
+);
+
+export default function App() {
+  const [activeTab, setActiveTab] = useState('dashboard');
+
+  const CustomTooltip = ({ active, payload, label }) => {
+    if (active && payload && payload.length) {
+      return (
+        <div className="bg-white p-4 border border-slate-200 shadow-lg rounded-lg">
+          <p className="font-bold text-slate-700">{label || payload[0].name}</p>
+          <p className="text-blue-600 font-semibold">
+            ₹{payload[0].value.toLocaleString()}
+          </p>
+          {payload[0].payload.amount && (
+             <p className="text-xs text-slate-500 mt-1">
+               Est. Value: ₹{payload[0].payload.amount}
+             </p>
+          )}
+        </div>
+      );
+    }
+    return null;
+  };
+
+  const handleDownloadDataset = () => {
+    // 1. Define headers and structure
+    const csvRows = [];
+    
+    // Header Info
+    csvRows.push([`"Project: ${TARGET_COMPANY} Valuation"`]);
+    csvRows.push([`"Analyst: ${ANALYST_NAME}"`]);
+    csvRows.push([]); // Spacer
+
+    // Valuation Data
+    csvRows.push(['"--- VALUATION SUMMARY ---"']);
+    csvRows.push(['"Model"', '"Value (INR)"']);
+    VALUATION_DATA.forEach(row => {
+      csvRows.push([`"${row.name}"`, row.value]);
+    });
+    csvRows.push([]);
+
+    // Sensitivity Data
+    csvRows.push(['"--- SENSITIVITY ANALYSIS ---"']);
+    csvRows.push(['"Scenario"', '"Ke"', '"g"', '"Price (INR)"', '"Upside (%)"']);
+    SENSITIVITY_DATA.forEach(row => {
+      csvRows.push([`"${row.scenario}"`, `"${row.ke}"`, `"${row.g}"`, row.price, row.upside]);
+    });
+    csvRows.push([]);
+
+    // Assumptions
+    csvRows.push(['"--- KEY ASSUMPTIONS ---"']);
+    csvRows.push(['"Parameter"', '"Value"', '"Description"']);
+    ASSUMPTIONS_DATA.forEach(row => {
+      csvRows.push([`"${row.label}"`, `"${row.value}"`, `"${row.desc}"`]);
+    });
+
+    // 2. Convert to CSV string
+    const csvString = csvRows.map(e => e.join(",")).join("\n");
+    
+    // 3. Trigger Download
+    const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", "Kotak_Valuation_Dataset.csv");
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const handleDownloadReport = () => {
+    const blob = new Blob([REPORT_CONTENT], { type: 'text/markdown;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", "Equity_Valuation_Report_Bakhtiyar_Ahmed.md");
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 font-sans text-slate-900 pb-12">
+      {/* Header */}
+      <header className="bg-slate-900 text-white pt-8 pb-12 px-6 shadow-lg">
+        <div className="max-w-7xl mx-auto">
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-center">
+            <div>
+              <div className="flex items-center space-x-2 mb-2">
+                <span className="bg-blue-600 text-xs font-bold px-2 py-1 rounded uppercase tracking-wider">Valuation Report</span>
+              </div>
+              <h1 className="text-3xl font-bold mb-1">{TARGET_COMPANY}</h1>
+              <p className="text-slate-400">Analyst: <span className="text-white font-medium">{ANALYST_NAME}</span></p>
+            </div>
+            
+            {/* Right Side Header: Recommendation + Download */}
+            <div className="mt-4 md:mt-0 flex flex-col items-end gap-3">
+              <div>
+                  <div className="text-sm text-slate-400 text-right">Recommendation</div>
+                  <div className="text-2xl font-bold text-green-400 flex items-center justify-end gap-2">
+                    BUY / UNDERVALUED <TrendingUp size={20} />
+                  </div>
+              </div>
+              <div className="flex gap-2">
+                <button 
+                  onClick={handleDownloadReport} 
+                  className="flex items-center gap-2 bg-slate-700 hover:bg-slate-600 text-white px-4 py-2 rounded-lg text-sm transition-colors border border-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <FileText size={16} />
+                  Download Report
+                </button>
+                <button 
+                  onClick={handleDownloadDataset} 
+                  className="flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-white px-4 py-2 rounded-lg text-sm transition-colors border border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <Download size={16} />
+                  Download Dataset
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content Container - Pull up to overlap header */}
+      <main className="max-w-7xl mx-auto px-4 -mt-8">
+        
+        {/* KPI Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+          <MetricCard 
+            title="Current Market Price" 
+            value="₹1,780" 
+            subtext="Reference Price" 
+            icon={Activity} 
+            colorClass="text-slate-500" 
+          />
+          <MetricCard 
+            title="Intrinsic Value (RI)" 
+            value="₹2,185" 
+            subtext="+22.7% Upside" 
+            icon={DollarSign} 
+            colorClass="text-blue-600" 
+          />
+           <MetricCard 
+            title="Intrinsic Value (FCFE)" 
+            value="₹2,090" 
+            subtext="+17.4% Upside" 
+            icon={TrendingUp} 
+            colorClass="text-blue-500" 
+          />
+          <MetricCard 
+            title="Valuation Range" 
+            value="₹2,050 - ₹2,250" 
+            subtext="Based on Sensitivity" 
+            icon={FileText} 
+            colorClass="text-indigo-600" 
+          />
+        </div>
+
+        {/* Layout Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          
+          {/* Left Column (Charts) */}
+          <div className="lg:col-span-2 space-y-8">
+            
+            {/* Valuation Summary Chart */}
+            <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+              <SectionHeader title="Valuation Summary vs Market Price" />
+              <div className="h-72 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={VALUATION_DATA} layout="vertical" margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
+                    <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+                    <XAxis type="number" domain={[0, 2800]} tickFormatter={(val) => `₹${val}`} />
+                    <YAxis type="category" dataKey="name" width={140} tick={{fontSize: 12, fontWeight: 500}} />
+                    <Tooltip content={<CustomTooltip />} />
+                    <Bar dataKey="value" radius={[0, 4, 4, 0]}>
+                      {VALUATION_DATA.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={entry.fill} />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+              <p className="text-sm text-slate-500 mt-4 italic">
+                The RI Model suggests a significant safety margin compared to the current market price.
+              </p>
+            </div>
+
+            {/* RI Breakdown & Sensitivity Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              
+              {/* RI Breakdown */}
+              <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+                <SectionHeader title="Value Contribution (RI Model)" />
+                <div className="h-64 relative">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={RI_BREAKDOWN_DATA}
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={60}
+                        outerRadius={80}
+                        paddingAngle={5}
+                        dataKey="value"
+                      >
+                        {RI_BREAKDOWN_DATA.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                        ))}
+                      </Pie>
+                      <Tooltip content={<CustomTooltip />} />
+                      <Legend verticalAlign="bottom" height={36} iconType="circle" />
+                    </PieChart>
+                  </ResponsiveContainer>
+                  {/* Center Text overlay */}
+                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none pb-8">
+                    <span className="text-2xl font-bold text-slate-700">₹2,185</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Sensitivity Table */}
+              <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100 flex flex-col">
+                <SectionHeader title="Sensitivity Analysis" />
+                <div className="flex-grow flex flex-col justify-center">
+                  <div className="overflow-hidden rounded-lg border border-slate-200">
+                    <table className="min-w-full divide-y divide-slate-200">
+                      <thead className="bg-slate-50">
+                        <tr>
+                          <th className="px-3 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Scenario</th>
+                          <th className="px-3 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Ke / g</th>
+                          <th className="px-3 py-3 text-right text-xs font-medium text-slate-500 uppercase tracking-wider">Value</th>
+                          <th className="px-3 py-3 text-right text-xs font-medium text-slate-500 uppercase tracking-wider">Upside</th>
+                        </tr>
+                      </thead>
+                      <tbody className="bg-white divide-y divide-slate-200">
+                        {SENSITIVITY_DATA.map((row, idx) => (
+                          <tr key={idx} className={row.scenario === 'Base Case' ? 'bg-blue-50' : ''}>
+                            <td className="px-3 py-4 whitespace-nowrap text-sm font-medium text-slate-900">{row.scenario}</td>
+                            <td className="px-3 py-4 whitespace-nowrap text-sm text-slate-500">{row.ke} / {row.g}</td>
+                            <td className="px-3 py-4 whitespace-nowrap text-sm text-right font-bold text-slate-700">₹{row.price}</td>
+                            <td className={`px-3 py-4 whitespace-nowrap text-sm text-right font-medium ${row.upside > 0 ? 'text-green-600' : 'text-red-600'}`}>
+                              {row.upside > 0 ? '+' : ''}{row.upside}%
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Thesis Section */}
+            <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+              <SectionHeader title="Investment Thesis & Risks" />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                  <h4 className="flex items-center text-green-700 font-bold mb-3">
+                    <TrendingUp className="mr-2" size={18} /> Investment Merits
+                  </h4>
+                  <ul className="space-y-2 text-sm text-slate-600">
+                    <li className="flex items-start"><span className="mr-2 text-green-500">•</span> <b>Prudent Underwriting:</b> Historically lowest NPA ratios in industry.</li>
+                    <li className="flex items-start"><span className="mr-2 text-green-500">•</span> <b>Compounder Profile:</b> High retention enables self-funded growth.</li>
+                    <li className="flex items-start"><span className="mr-2 text-green-500">•</span> <b>Growth Runway:</b> Low loan-to-deposit ratio allows aggressive expansion.</li>
+                  </ul>
+                </div>
+                <div>
+                  <h4 className="flex items-center text-red-700 font-bold mb-3">
+                    <AlertTriangle className="mr-2" size={18} /> Key Risks
+                  </h4>
+                  <ul className="space-y-2 text-sm text-slate-600">
+                    <li className="flex items-start"><span className="mr-2 text-red-500">•</span> <b>Key Man Risk:</b> Management transition monitoring required.</li>
+                    <li className="flex items-start"><span className="mr-2 text-red-500">•</span> <b>NIM Compression:</b> Rising cost of deposits pressuring margins.</li>
+                    <li className="flex items-start"><span className="mr-2 text-red-500">•</span> <b>Regulatory:</b> Stricter norms on unsecured lending.</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          {/* Right Column (Assumptions & Details) */}
+          <div className="space-y-8">
+            
+            {/* Assumptions Card */}
+            <div className="bg-slate-800 text-white p-6 rounded-xl shadow-lg">
+              <h2 className="text-xl font-bold mb-6 flex items-center">
+                <BookOpen className="mr-2" size={20} /> Key Assumptions
+              </h2>
+              <div className="space-y-4">
+                {ASSUMPTIONS_DATA.map((item, idx) => (
+                  <div key={idx} className="flex justify-between items-center border-b border-slate-700 pb-3 last:border-0 last:pb-0">
+                    <div>
+                      <div className="text-slate-300 text-sm">{item.label}</div>
+                      <div className="text-slate-500 text-xs">{item.desc}</div>
+                    </div>
+                    <div className="font-mono text-lg font-bold text-blue-400">{item.value}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Methodology Note */}
+            <div className="bg-blue-50 p-6 rounded-xl border border-blue-100">
+              <h3 className="font-bold text-blue-900 mb-3">Why Residual Income?</h3>
+              <p className="text-sm text-blue-800 leading-relaxed">
+                We prioritize the RI model for Kotak Mahindra Bank as Book Value is a more reliable anchor for financial institutions than pure cash flows. The model explicitly charges for the cost of equity (13%), ensuring that value is only recognized when the bank generates returns (ROE 14-15%) exceeding its capital cost.
+              </p>
+            </div>
+            
+            <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100 text-center">
+                <p className="text-xs text-slate-400 uppercase tracking-widest mb-1">Project By</p>
+                <h3 className="font-bold text-slate-800">{ANALYST_NAME}</h3>
+                <p className="text-xs text-slate-500 mt-2">Valuation Portfolio • {new Date().getFullYear()}</p>
+            </div>
+
+          </div>
+
+        </div>
+      </main>
+    </div>
+  );
+}
